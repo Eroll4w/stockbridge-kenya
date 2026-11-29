@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Eye, EyeOff, Loader2, Plus, ShieldCheck, Stethoscope, UserRound } from "lucide-react";
 import { useAuth } from "./AuthContext.jsx";
-import { isDemo } from "./api.js";
+import { isDemo, DEMO_ADMIN } from "./api.js";
 import "./auth.css";
 
 const roles = [
@@ -14,14 +14,13 @@ export default function Auth() {
   const { authenticate } = useAuth();
   const [mode, setMode] = useState("login");
   const [role, setRole] = useState("Patient");
-  const [form, setForm] = useState({ name: "", identifier: "", password: "" });
+  const [form, setForm] = useState({ name: "", identifier: "", password: "", facilityId: "" });
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const signingUp = mode === "signup";
   // Admin accounts are never self-service, and login takes the role from the server.
-  // Demo mode (no backend URL) keeps the picker on login so each view can be previewed.
-  const showRoles = signingUp || isDemo;
+  const showRoles = signingUp;
   const options = signingUp ? roles.filter((r) => r.id !== "Administrator") : roles;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -36,7 +35,7 @@ export default function Auth() {
         mode,
         signingUp
           ? { ...form, role }
-          : { identifier: form.identifier, password: form.password, role: isDemo ? role : undefined },
+          : { identifier: form.identifier, password: form.password },
       );
     } catch (err) {
       setError(err.message);
@@ -90,9 +89,14 @@ export default function Auth() {
             <input value={form.name} onChange={set("name")} autoComplete="name" required />
           </label>
         )}
-        <label className="field">Email or phone number
-          <input value={form.identifier} onChange={set("identifier")} autoComplete="username" required />
+        <label className="field">Email
+          <input type="email" value={form.identifier} onChange={set("identifier")} autoComplete="username" required />
         </label>
+        {signingUp && role === "Pharmacist" && !isDemo && (
+          <label className="field">Facility ID
+            <input type="number" min="1" value={form.facilityId} onChange={set("facilityId")} required />
+          </label>
+        )}
         <label className="field">Password
           <span className="pw">
             <input
@@ -112,7 +116,12 @@ export default function Auth() {
           {signingUp ? "Create account" : "Log in"}
         </button>
 
-        {isDemo && <p className="auth-demo">Demo mode: no server is connected, so any details will work.</p>}
+        {isDemo && (
+          <p className="auth-demo">
+            Demo mode (no server): accounts are saved in this browser only. Sign up first, or use the demo admin:
+            {" "}{DEMO_ADMIN.email} / {DEMO_ADMIN.password}
+          </p>
+        )}
       </form>
     </div>
   );
